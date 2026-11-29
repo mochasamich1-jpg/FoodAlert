@@ -6,7 +6,7 @@ local FOOD_ICON_ID = 136000
 local EATING = { ["Food"] = true, ["Food & Drink"] = true }
 local EXPIRY_SLACK = 5 -- a buff gone within this many seconds of its end time counts as "expired"
 
-local DEFAULTS = { enabled = true, interval = 5, learned = {} }
+local DEFAULTS = { enabled = true, interval = 5, death = true, learned = {} }
 
 local db
 local tracked = {}       -- key -> { name, icon, exp }
@@ -15,6 +15,7 @@ local wasEating = false
 local eatingEnd = 0
 local quietUntil = 0
 local ticker
+local lostEarly = nil    -- { names, icon, time }: food buffs removed early (death can strip them just before PLAYER_DEAD)
 
 local function Print(msg) print("|cffffb000Food Alert:|r " .. msg) end
 
@@ -120,9 +121,15 @@ popup.ok:SetScript("OnClick", function()
     popup:Hide()
 end)
 
-local function ShowAlert(names, icon)
+local function ShowAlert(names, icon, died)
     popup.icon:SetTexture(icon or FOOD_ICON_ID)
-    popup.text:SetText(table.concat(names, ", ") .. " wore off.\nEat again!")
+    if died then
+        popup.title:SetText("You died: food buff lost!")
+        popup.text:SetText(table.concat(names, ", ") .. " is gone.\nEat again after you res!")
+    else
+        popup.title:SetText("Food buff expired!")
+        popup.text:SetText(table.concat(names, ", ") .. " wore off.\nEat again!")
+    end
     popup:Show()
     PlayAlert()
     if FlashClientIcon then FlashClientIcon() end
@@ -162,15 +169,28 @@ local function Update(allowAlert)
         end
     end
 
-    if allowAlert and db.enabled and now >= quietUntil and not UnitIsDeadOrGhost("player") then
-        local gone, icon = {}, nil
+    if allowAlert and db.enabled and now >= quietUntil then
+        local dead = UnitIsDeadOrGhost("player")
+        local expired, early, icon = {}, {}, nil
         for key, old in pairs(tracked) do
-            if not food[key] and (old.exp == 0 or now >= old.exp - EXPIRY_SLACK) then
-                gone[#gone + 1] = old.name
+            if not food[key] then
+                if old.exp == 0 or now >= old.exp - EXPIRY_SLACK then
+                    expired[#expired + 1] = old.name
+                else
+                    early[#early + 1] = old.name
+                end
                 icon = icon or old.icon
             end
         end
-        if #gone > 0 then ShowAlert(gone, icon) end
+        if dead then
+            for _, n in ipairs(early) do expired[#expired + 1] = n end
+            if #expired > 0 and db.death then ShowAlert(expired, icon, true) end
+        elseif #expired > 0 then
+            ShowAlert(expired, icon)
+        elseif #early > 0 then
+            -- Cancelled or replaced... or about to die: PLAYER_DEAD checks this.
+            lostEarly = { names = early, icon = icon, time = now }
+        end
     end
 
     tracked = food
@@ -209,8 +229,12 @@ ev:SetScript("OnEvent", function(_, event, arg1)
         quietUntil = GetTime() + 3
         Update(false)
     elseif event == "PLAYER_DEAD" then
-        Update(false)
-        wipe(tracked) -- dying removes food buffs; that is not an "expired" alert
+        local had = next(tracked) ~= nil
+        Update(true) -- shows the "you died" alert if death took a food buff
+        if had or not lostEarly or GetTime() - lostEarly.time > 2 then return end
+        -- The buff was stripped a moment before the death event.
+        if db.enabled and db.death then ShowAlert(lostEarly.names, lostEarly.icon, true) end
+        lostEarly = nil
     else
         Update(true)
     end
@@ -250,6 +274,9 @@ SlashCmdList.FOODALERT = function(msg)
         else
             Print("usage: /foodalert repeat <seconds> or /foodalert repeat off")
         end
+    elseif cmd == "death" then
+        if arg == "on" or arg == "off" then db.death = (arg == "on") else db.death = not db.death end
+        Print("alert when you die with food on: " .. (db.death and "ON" or "OFF"))
     elseif cmd == "status" then
         local now, any = GetTime(), false
         for _, b in pairs(tracked) do
@@ -266,7 +293,8 @@ SlashCmdList.FOODALERT = function(msg)
         wipe(db.learned)
         Print("forgot learned food buffs")
     else
-        Print("alerts " .. (db.enabled and "ON" or "OFF") .. ", sound repeats every " .. (db.interval or 0) .. "s")
-        Print("/foodalert test | on | off | repeat <sec>|off | status | list | forget")
+        Print("alerts " .. (db.enabled and "ON" or "OFF") .. ", death alert " .. (db.death and "ON" or "OFF")
+            .. ", sound repeats every " .. (db.interval or 0) .. "s")
+        Print("/foodalert test | on | off | death on|off | repeat <sec>|off | status | list | forget")
     end
 end
