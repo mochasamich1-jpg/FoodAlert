@@ -1,0 +1,35 @@
+# Food Alert
+
+A small addon for **WoW: Forever** that tells you when your food buff runs out.
+
+When your Well Fed (or other food) buff wears off, a popup appears in the middle of the screen and an alert sound plays every few seconds until you click **OK**. It also flashes the WoW icon on your taskbar.
+
+## Install
+
+1. Download `FoodAlert-x.y.z.zip` from the [latest release](../../releases/latest).
+2. Unzip it into `World of Warcraft\_forever_\Interface\AddOns\`.
+3. Restart the game (a new addon needs a full restart, not `/reload`).
+
+Type `/foodalert test` to see and hear the alert.
+
+## How it works
+
+- Watches Well Fed and any food buff with the standard food icon.
+- Foods that give a buff with a different name are learned the first time you eat them: a new buff that shows up while you are eating, and is not one of your own spells, is remembered as a food buff.
+- It only alerts when the buff really ran out. Right-clicking the buff off, dying, or eating a different food that replaces it stays quiet.
+- The sound plays on the Master channel, so it is heard with sound effects off. With the game in the background you only hear it if **Sound in Background** is on in the sound settings.
+- The popup can be dragged anywhere.
+
+## Commands
+
+`/fa` works as a short version of `/foodalert`.
+
+| Command | What it does |
+|---|---|
+| `/foodalert test` | Show the popup and play the sound |
+| `/foodalert repeat 10` | Repeat the sound every 10 seconds (default 5) |
+| `/foodalert repeat off` | Play the sound once |
+| `/foodalert off` / `on` | Turn alerts off or on |
+| `/foodalert status` | How long your food buff has left |
+| `/foodalert list` | Food buffs it has learned |
+| `/foodalert forget` | Clear the learned food buffs |
