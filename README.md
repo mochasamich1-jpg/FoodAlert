@@ -10,7 +10,12 @@ When your Well Fed (or other food) buff wears off, a popup appears in the middle
 2. Unzip it into `World of Warcraft\_forever_\Interface\AddOns\`.
 3. Restart the game (a new addon needs a full restart, not `/reload`).
 
-Type `/foodalert test` to see and hear the alert.
+When it loads you see **"Food Alert: loaded"** in chat. Type `/foodalert test` to see and hear the alert.
+
+**Not loading?**
+- Download `FoodAlert-x.y.z.zip`, not "Source code (zip)".
+- The file must end up at `Interface\AddOns\FoodAlert\FoodAlert.toc`. A folder inside a folder (`AddOns\FoodAlert-1.1.1\FoodAlert\...` or `AddOns\FoodAlert\FoodAlert\...`) does not load.
+- On the character screen, open **AddOns** and make sure Food Alert is ticked.
 
 ## How it works
 

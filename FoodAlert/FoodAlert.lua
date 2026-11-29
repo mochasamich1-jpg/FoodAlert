@@ -212,6 +212,7 @@ ev:SetScript("OnEvent", function(_, event, arg1)
         for k, v in pairs(DEFAULTS) do
             if db[k] == nil then db[k] = type(v) == "table" and {} or v end
         end
+        Print("loaded. Type /foodalert test to try it.")
     elseif not db then
         return
     elseif event == "PLAYER_ENTERING_WORLD" then
